@@ -471,14 +471,14 @@ const StudyPlanner: React.FC = () => {
                   theme === "light" ? "Switch to night chart" : "Switch to day chart"
                 }
                 title={theme === "light" ? "Night chart" : "Day chart"}
-                className="grid h-9 w-9 place-items-center rounded-plate border border-bone-fixed/12 text-bone-fixed/60 transition-colors hover:border-signal/50 hover:text-signal"
+                className="grid h-9 w-9 place-items-center rounded-plate text-bone-fixed/60 transition-colors hover:bg-bone-fixed/[0.06] hover:text-signal"
               >
                 {theme === "light" ? <MoonIcon className="h-4 w-4" /> : <SunIcon className="h-4 w-4" />}
               </button>
 
               {user ? (
                 <div className="flex items-center gap-1.5">
-                  <span className="hidden max-w-[136px] items-center gap-2 rounded-plate border border-bone-fixed/12 bg-bone-fixed/[0.04] px-2.5 py-2 font-sans text-[10px] text-bone-fixed/55 xl:flex">
+                  <span className="hidden max-w-[136px] items-center gap-2 rounded-plate bg-bone-fixed/[0.04] px-2.5 py-2 font-sans text-[10px] text-bone-fixed/55 xl:flex">
                     <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${sync.dot}`} aria-hidden="true" />
                     <span className="truncate">{user.email}</span>
                   </span>
@@ -487,7 +487,7 @@ const StudyPlanner: React.FC = () => {
                     onClick={handleSignOut}
                     title="Sign out"
                     aria-label="Sign out"
-                    className="grid h-9 w-9 place-items-center rounded-plate border border-bone-fixed/12 text-bone-fixed/55 transition-colors hover:border-ember/60 hover:text-ember"
+                    className="grid h-9 w-9 place-items-center rounded-plate text-bone-fixed/55 transition-colors hover:bg-bone-fixed/[0.06] hover:text-ember"
                   >
                     <LogOutIcon className="h-4 w-4" />
                   </button>
@@ -497,7 +497,7 @@ const StudyPlanner: React.FC = () => {
                   type="button"
                   onClick={() => openAuthModal()}
                   aria-label="Cloud sync"
-                  className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-plate border border-bone-fixed/15 px-2.5 font-sans text-[11px] font-semibold text-bone-fixed/80 transition-colors hover:border-signal/50 hover:text-signal sm:px-3"
+                  className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-plate px-2.5 font-sans text-[11px] font-semibold text-bone-fixed/80 transition-colors hover:bg-bone-fixed/[0.06] hover:text-signal sm:px-3"
                 >
                   <CloudIcon className="h-4 w-4" />
                   <span className="hidden lg:inline">Cloud sync</span>
@@ -506,7 +506,7 @@ const StudyPlanner: React.FC = () => {
 
               <a
                 href="https://raghvendrasingh-01.github.io/"
-                className="hidden h-9 w-9 place-items-center rounded-plate border border-bone-fixed/12 text-bone-fixed/55 transition-colors hover:border-signal/50 hover:text-signal xl:inline-flex"
+                className="hidden h-9 w-9 place-items-center rounded-plate text-bone-fixed/55 transition-colors hover:bg-bone-fixed/[0.06] hover:text-signal xl:inline-flex"
                 aria-label="Back to portfolio"
                 title="Back to portfolio"
               >
