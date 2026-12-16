@@ -7,7 +7,8 @@ import {
   daysBetween,
   todayISO,
 } from "../utils/scheduler";
-import { formatDateReadable } from "../utils/storage";
+import { formatDateReadable, formatWeekdayShort } from "../utils/storage";
+import { CrossMark, Eyebrow, SignalDot } from "./Editorial";
 import { TaskRow } from "./TaskRow";
 
 interface CalendarHeatmapProps {
@@ -67,58 +68,68 @@ export const CalendarHeatmap: React.FC<CalendarHeatmapProps> = ({
   }, [plan.tasks]);
 
   const selectedDayTasks = dayStats.get(selectedDate)?.tasks ?? [];
+  const selectedDayMins = selectedDayTasks.reduce((acc, t) => acc + t.duration, 0);
 
   const getCellStyle = (iso: string) => {
+    if (iso === selectedDate) {
+      return "border-signal/70 bg-night text-bone-fixed shadow-[0_0_0_1px_rgb(var(--signal)/0.35)]";
+    }
     const stat = dayStats.get(iso);
     if (!stat || stat.totalMins === 0) {
-      return "bg-[#FAF8F5] dark:bg-slate-900 border-[#E7E5E4] dark:border-slate-800 text-[#71717A] dark:text-slate-500";
+      return "border-line/70 bg-paper/40 text-muted hover:border-ink/40";
     }
     const ratio = stat.totalMins / Math.max(60, plan.dailyStudyTime);
     const allDone = stat.doneCount === stat.count && stat.count > 0;
     if (allDone) {
-      return "bg-[#059669]/15 dark:bg-[#34D399]/20 border-[#059669]/45 dark:border-[#34D399]/50 text-[#059669] dark:text-[#34D399]";
+      return "border-teal/40 bg-teal/15 text-ink hover:border-teal/70";
     }
     if (ratio >= 0.85) {
-      return "bg-[#4F46E5]/20 dark:bg-[#818CF8]/25 border-[#4F46E5]/50 dark:border-[#818CF8]/55 text-[#18181B] dark:text-[#F8FAFC]";
+      return "border-cobalt/50 bg-cobalt/15 text-ink hover:border-cobalt";
     }
     if (ratio >= 0.45) {
-      return "bg-[#4F46E5]/10 dark:bg-[#818CF8]/15 border-[#4F46E5]/30 dark:border-[#818CF8]/35 text-[#18181B] dark:text-[#F8FAFC]";
+      return "border-cobalt/30 bg-cobalt/[0.07] text-ink hover:border-cobalt/60";
     }
-    return "bg-indigo-50/70 dark:bg-slate-800 border-[#E7E5E4] dark:border-slate-700 text-[#18181B] dark:text-[#F8FAFC]";
+    return "border-line bg-surface text-ink hover:border-ink/50";
   };
+
+  const selectedDone = selectedDayTasks.filter((t) => t.completed).length;
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h4 className="text-sm font-bold text-[#18181B] dark:text-[#F8FAFC]">
-            Study Density Heatmap
-          </h4>
-          <p className="text-xs text-[#71717A] dark:text-slate-400">
-            Click any date tile to view and complete that day&apos;s blocks.
+          <Eyebrow className="flex items-center gap-2">
+            <CrossMark />
+            Density plot / {plan.generatedAt} → {plan.examDate}
+          </Eyebrow>
+          <h3 className="mt-2 font-display text-[1.7rem] leading-none tracking-[-0.02em]">
+            Study density.
+          </h3>
+          <p className="mt-2 text-[13px] text-muted">
+            Select any date tile to inspect and clear that day&apos;s blocks.
           </p>
         </div>
-        <div className="flex items-center gap-3 text-[11px] font-mono text-[#71717A] dark:text-slate-400">
+        <div className="flex flex-wrap items-center gap-3 font-sans text-[10px] text-muted">
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded bg-[#FAF8F5] dark:bg-slate-900 border border-[#E7E5E4] dark:border-slate-700" />
+            <span className="h-2.5 w-2.5 rounded-[2px] border border-line bg-paper/40" />
             Rest
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded bg-[#4F46E5]/12 dark:bg-[#818CF8]/15 border border-[#4F46E5]/30" />
+            <span className="h-2.5 w-2.5 rounded-[2px] border border-cobalt/30 bg-cobalt/[0.07]" />
             Moderate
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded bg-[#4F46E5]/25 dark:bg-[#818CF8]/30 border border-[#4F46E5]/55" />
+            <span className="h-2.5 w-2.5 rounded-[2px] border border-cobalt/50 bg-cobalt/15" />
             Peak
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded bg-[#059669]/20 dark:bg-[#34D399]/25 border border-[#059669]/50" />
+            <span className="h-2.5 w-2.5 rounded-[2px] border border-teal/40 bg-teal/20" />
             Cleared
           </span>
         </div>
       </div>
 
-      <div className="grid grid-cols-5 xs:grid-cols-7 sm:grid-cols-9 md:grid-cols-10 gap-2">
+      <div className="grid grid-cols-5 gap-1.5 xs:grid-cols-7 sm:grid-cols-9 md:grid-cols-10">
         {calendarDays.map((iso) => {
           const stat = dayStats.get(iso);
           const isSelected = iso === selectedDate;
@@ -131,66 +142,104 @@ export const CalendarHeatmap: React.FC<CalendarHeatmapProps> = ({
               key={iso}
               type="button"
               onClick={() => setSelectedDate(iso)}
-              className={`relative flex flex-col items-start justify-between p-2 rounded-xl border text-left transition-all min-h-[58px] ${getCellStyle(
+              aria-label={`${formatDateReadable(iso)}, ${stat ? `${stat.totalMins} minutes` : "rest day"}`}
+              aria-pressed={isSelected}
+              className={`relative flex min-h-[62px] flex-col items-start justify-between rounded-plate border p-2 text-left transition-colors ${getCellStyle(
                 iso
-              )} ${
-                isSelected
-                  ? "ring-2 ring-[#4F46E5] dark:ring-[#818CF8] ring-offset-2 ring-offset-white dark:ring-offset-[#1E293B]"
-                  : "hover:border-[#4F46E5]/50 dark:hover:border-[#818CF8]/50"
-              }`}
+              )}`}
             >
-              <div className="w-full flex items-center justify-between">
-                <span className="font-mono tabular-nums text-[11px] font-semibold">
+              <div className="flex w-full items-center justify-between gap-1">
+                <span className="font-mono text-[11px] font-medium leading-none tabular-nums">
                   {dayNum}
                 </span>
                 {isExam ? (
-                  <span className="text-[9px] font-mono uppercase px-1 rounded bg-[#E11D48]/15 text-[#E11D48] dark:text-rose-300">
-                    Exam
+                  <span className="rounded-[2px] bg-ember px-1 font-sans text-[8px] font-bold uppercase leading-[14px] text-bone-fixed dark:text-ink-fixed">
+                    E
                   </span>
                 ) : isToday ? (
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#4F46E5] dark:bg-[#818CF8]" />
-                ) : null}
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      isSelected ? "bg-signal" : "bg-signal shadow-[0_0_6px_rgb(var(--signal)/0.6)]"
+                    }`}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <span className="font-sans text-[8px] uppercase opacity-40">
+                    {formatWeekdayShort(iso).slice(0, 1)}
+                  </span>
+                )}
               </div>
-              <span className="font-mono tabular-nums text-[10px] opacity-80 mt-1">
-                {stat ? `${stat.totalMins}m` : "0m"}
-              </span>
+              <div className="w-full">
+                <span
+                  className={`block font-mono text-[10px] tabular-nums ${
+                    isSelected ? "text-bone-fixed/70" : "opacity-75"
+                  }`}
+                >
+                  {stat ? `${stat.totalMins}m` : "0m"}
+                </span>
+                {stat && stat.count > 0 && (
+                  <span className="mt-1 flex gap-0.5">
+                    {stat.tasks.slice(0, 4).map((task) => (
+                      <span
+                        key={task.id}
+                        className={`h-0.5 flex-1 rounded-full ${
+                          task.completed
+                            ? isSelected
+                              ? "bg-signal"
+                              : "bg-teal"
+                            : isSelected
+                            ? "bg-bone-fixed/30"
+                            : "bg-line"
+                        }`}
+                      />
+                    ))}
+                  </span>
+                )}
+              </div>
             </button>
           );
         })}
       </div>
 
-      <div className="pt-4 border-t border-[#E7E5E4] dark:border-slate-700">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-bold text-[#18181B] dark:text-[#F8FAFC]">
-              {formatDateReadable(selectedDate)}
-            </span>
-            <span className="font-mono text-xs text-[#71717A] dark:text-slate-400">
-              ({selectedDate})
-            </span>
-            {selectedDate === today && (
-              <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-[#4F46E5]/10 dark:bg-[#818CF8]/15 text-[#4F46E5] dark:text-[#818CF8] border border-[#4F46E5]/25">
-                Today
+      <div className="border-t border-line pt-5">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-display text-[1.9rem] leading-none tracking-[-0.02em]">
+                {formatDateReadable(selectedDate)}
               </span>
-            )}
-            {selectedDate === plan.examDate && (
-              <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-[#E11D48]/10 text-[#E11D48] dark:text-rose-300 border border-[#E11D48]/25">
-                Exam Day
+              <span className="font-sans text-[10px] text-muted">
+                {formatWeekdayShort(selectedDate)} / {selectedDate}
               </span>
-            )}
+              {selectedDate === today && (
+                <span className="rounded-lens bg-signal/15 px-2 py-0.5 font-sans text-[9px] font-semibold text-signal-deep">
+                  Today
+                </span>
+              )}
+              {selectedDate === plan.examDate && (
+                <span className="rounded-lens bg-ember/10 px-2 py-0.5 font-sans text-[9px] font-semibold text-ember">
+                  Exam day
+                </span>
+              )}
+            </div>
+            <p className="mt-2 flex items-center gap-2 font-sans text-[11px] text-muted">
+              <SignalDot tone={selectedDone === selectedDayTasks.length && selectedDayTasks.length > 0 ? "signal" : "cobalt"} />
+              {selectedDayTasks.length} missions / {selectedDayMins}m scheduled / {selectedDone}{" "}
+              cleared
+            </p>
           </div>
-          <span className="font-mono tabular-nums text-xs text-[#71717A] dark:text-slate-400">
-            {selectedDayTasks.length} {selectedDayTasks.length === 1 ? "mission" : "missions"}
+          <span className="font-sans text-[10px] text-muted">
+            {dayStats.size} active days of {calendarDays.length} plotted
           </span>
         </div>
 
         {selectedDayTasks.length === 0 ? (
-          <div className="rounded-xl bg-[#FAF8F5] dark:bg-slate-900/60 border border-[#E7E5E4] dark:border-slate-700 py-6 text-center text-xs text-[#71717A] dark:text-slate-400">
+          <div className="rounded-plate border border-dashed border-line px-4 py-8 text-center font-sans text-[11px] text-muted">
             No missions scheduled on {formatDateReadable(selectedDate)}.
           </div>
         ) : (
-          <div className="space-y-2.5">
-            {selectedDayTasks.map((task) => (
+          <div className="space-y-2">
+            {selectedDayTasks.map((task, index) => (
               <TaskRow
                 key={task.id}
                 task={task}
@@ -199,6 +248,7 @@ export const CalendarHeatmap: React.FC<CalendarHeatmapProps> = ({
                 onFocus={onFocusTask}
                 onToggleComplete={onToggleComplete}
                 onSkip={onSkipTask}
+                index={index + 1}
               />
             ))}
           </div>

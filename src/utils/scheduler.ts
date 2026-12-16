@@ -45,18 +45,30 @@ const DIFF_MINUTES: Record<Difficulty, number> = { easy: 25, medium: 35, hard: 4
 const DIFF_WEIGHT: Record<Difficulty, number> = { easy: 0.75, medium: 1, hard: 1.5 };
 const REVIEW_OFFSETS = [1, 3, 7];
 
-export const todayISO = (): string => new Date().toISOString().split("T")[0];
+const toISODate = (date: Date): string =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
+    date.getDate()
+  ).padStart(2, "0")}`;
+
+const parseISODate = (iso: string): Date => {
+  const [year, month, day] = iso.split("-").map(Number);
+  return new Date(year, (month || 1) - 1, day || 1);
+};
+
+export const todayISO = (): string => toISODate(new Date());
 
 export const addDaysISO = (iso: string, days: number): string => {
-  const d = new Date(`${iso}T00:00:00`);
+  const d = parseISODate(iso);
   d.setDate(d.getDate() + days);
-  return d.toISOString().split("T")[0];
+  return toISODate(d);
 };
 
 export const daysBetween = (startISO: string, endISO: string): number => {
-  const s = new Date(`${startISO}T00:00:00`).getTime();
-  const e = new Date(`${endISO}T00:00:00`).getTime();
-  return Math.max(0, Math.ceil((e - s) / 86400000));
+  const s = parseISODate(startISO);
+  const e = parseISODate(endISO);
+  const utcS = Date.UTC(s.getFullYear(), s.getMonth(), s.getDate());
+  const utcE = Date.UTC(e.getFullYear(), e.getMonth(), e.getDate());
+  return Math.max(0, Math.ceil((utcE - utcS) / 86400000));
 };
 
 const uid = (): string => Math.random().toString(36).slice(2, 10);

@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useAuth } from "../context/AuthContext";
+import { CrossMark, Eyebrow, SignalDot } from "./Editorial";
 import { CloudIcon, CrossIcon } from "./Icons";
 
 interface AuthModalProps {
@@ -21,6 +22,54 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    restoreFocusRef.current = document.activeElement as HTMLElement | null;
+    const getFocusable = () =>
+      Array.from(
+        dialogRef.current?.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        ) ?? []
+      ).filter((el) => el.offsetParent !== null);
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onCloseRef.current();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const focusable = getFocusable();
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    const previouslyFocused = restoreFocusRef.current;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", onKeyDown);
+    const focusTimer = window.setTimeout(() => {
+      dialogRef.current?.querySelector<HTMLInputElement>('input[type="email"]')?.focus();
+    }, 0);
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", onKeyDown);
+      previouslyFocused?.focus?.();
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -82,168 +131,216 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/55 backdrop-blur-sm">
-      <div className="relative w-full max-w-md rounded-2xl bg-white dark:bg-[#1E293B] border border-[#E7E5E4] dark:border-slate-700 shadow-2xl p-6 space-y-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#4F46E5]/10 dark:bg-[#818CF8]/15 text-[#4F46E5] dark:text-[#818CF8] flex items-center justify-center">
-              <CloudIcon className="w-5 h-5" />
+    <div
+      className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-night/85 p-4 backdrop-blur-md"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="auth-title"
+        className="relative my-auto w-full max-w-lg overflow-hidden rounded-panel border border-line bg-paper shadow-[0_50px_120px_-40px_rgba(0,0,0,0.85)]"
+      >
+        <div className="night-scope relative overflow-hidden border-b border-bone-fixed/10 bg-night px-5 py-5 text-bone-fixed">
+          <div className="sky pointer-events-none absolute inset-0" aria-hidden="true" />
+          <div className="starfield pointer-events-none absolute inset-0 opacity-70" aria-hidden="true" />
+          <div className="noise-overlay pointer-events-none absolute inset-0" />
+          <div className="relative flex items-start justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-signal/30 bg-signal/[0.08] text-signal">
+                <CloudIcon className="h-5 w-5" />
+              </span>
+              <div>
+                <Eyebrow className="flex items-center gap-2 !text-bone-fixed/60">
+                  <CrossMark className="text-signal" />
+                  Cloud access / secure channel
+                </Eyebrow>
+                <h2
+                  id="auth-title"
+                  className="mt-2 font-display text-[30px] leading-none tracking-[-0.02em] text-bone-fixed"
+                >
+                  Carry the archive.
+                </h2>
+                <p className="mt-2 font-sans text-[10px] leading-relaxed text-bone-fixed/60">
+                  Sync plans across devices — attach PDF syllabi
+                </p>
+              </div>
             </div>
-            <div>
-              <h2 className="text-lg font-bold text-[#18181B] dark:text-[#F8FAFC]">
-                Cloud Sync &amp; PDF Storage
-              </h2>
-              <p className="text-xs text-[#71717A] dark:text-slate-400">
-                Sync plans across devices &amp; attach syllabus PDFs
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close authentication modal"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-plate border border-bone-fixed/15 text-bone-fixed/50 transition-colors hover:border-bone-fixed/40 hover:text-bone-fixed"
+            >
+              <CrossIcon className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        <div className="space-y-4 p-5">
+          {reasonMessage && (
+            <div className="rounded-plate border border-signal/30 bg-signal/[0.09] px-3 py-2.5">
+              <p className="font-sans text-[11px] leading-relaxed text-signal-deep">
+                {reasonMessage}
               </p>
             </div>
+          )}
+
+          {!isConfigured && (
+            <div className="rounded-plate border border-amber/40 bg-amber/[0.08] px-3 py-2.5 text-[12px] leading-relaxed text-amber">
+              Running in local-only mode. Configure{" "}
+              <span className="font-mono">VITE_SUPABASE_URL</span> and{" "}
+              <span className="font-mono">VITE_SUPABASE_ANON_KEY</span> in{" "}
+              <span className="font-mono">.env</span> to enable cloud sync and PDF uploads.
+            </div>
+          )}
+
+          <div
+            className="grid grid-cols-2 gap-1 rounded-lens border border-line bg-paper-deep/40 p-1"
+            role="group"
+            aria-label="Authentication mode"
+          >
+            <button
+              type="button"
+              aria-pressed={mode === "signin"}
+              onClick={() => {
+                setMode("signin");
+                setError("");
+                setNotice("");
+              }}
+              className={`rounded-lens py-2.5 font-sans text-[11px] font-semibold transition-colors ${
+                mode === "signin"
+                  ? "bg-ink text-paper"
+                  : "text-muted hover:text-ink"
+              }`}
+            >
+              Sign in
+            </button>
+            <button
+              type="button"
+              aria-pressed={mode === "signup"}
+              onClick={() => {
+                setMode("signup");
+                setError("");
+                setNotice("");
+              }}
+              className={`rounded-lens py-2.5 font-sans text-[11px] font-semibold transition-colors ${
+                mode === "signup"
+                  ? "bg-ink text-paper"
+                  : "text-muted hover:text-ink"
+              }`}
+            >
+              Create account
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close authentication modal"
-            className="p-1.5 rounded-lg text-[#71717A] hover:text-[#18181B] dark:text-slate-400 dark:hover:text-[#F8FAFC] hover:bg-zinc-100 dark:hover:bg-slate-800 transition-colors"
-          >
-            <CrossIcon className="w-4 h-4" />
-          </button>
-        </div>
+          <form onSubmit={handleSubmit} className="space-y-3.5">
+            {mode === "signup" && (
+              <div>
+                <label htmlFor="auth-name" className="field-label">
+                  Full name
+                </label>
+                <input
+                  id="auth-name"
+                  type="text"
+                  autoComplete="name"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Raghvendra Singh"
+                  className="field"
+                />
+              </div>
+            )}
 
-        {reasonMessage && (
-          <div className="rounded-xl bg-[#4F46E5]/8 dark:bg-[#818CF8]/10 border border-[#4F46E5]/25 dark:border-[#818CF8]/30 px-3.5 py-2.5 text-xs text-[#4F46E5] dark:text-[#818CF8] font-medium">
-            {reasonMessage}
-          </div>
-        )}
-
-        {!isConfigured && (
-          <div className="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-300">
-            Running in local-only mode. Configure <span className="font-mono">VITE_SUPABASE_URL</span> and{" "}
-            <span className="font-mono">VITE_SUPABASE_ANON_KEY</span> in <span className="font-mono">.env</span> to enable Supabase cloud sync &amp; PDF uploads.
-          </div>
-        )}
-
-        <div className="grid grid-cols-2 p-1 rounded-xl bg-[#FAF8F5] dark:bg-slate-900 border border-[#E7E5E4] dark:border-slate-700">
-          <button
-            type="button"
-            onClick={() => {
-              setMode("signin");
-              setError("");
-              setNotice("");
-            }}
-            className={`py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-              mode === "signin"
-                ? "bg-white dark:bg-[#1E293B] text-[#18181B] dark:text-[#F8FAFC] shadow-sm"
-                : "text-[#71717A] dark:text-slate-400"
-            }`}
-          >
-            Sign In
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode("signup");
-              setError("");
-              setNotice("");
-            }}
-            className={`py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-              mode === "signup"
-                ? "bg-white dark:bg-[#1E293B] text-[#18181B] dark:text-[#F8FAFC] shadow-sm"
-                : "text-[#71717A] dark:text-slate-400"
-            }`}
-          >
-            Create Account
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-3.5">
-          {mode === "signup" && (
             <div>
-              <label className="block text-xs font-medium text-[#71717A] dark:text-slate-400 mb-1">
-                Full Name
+              <label htmlFor="auth-email" className="field-label">
+                Email address
               </label>
               <input
-                type="text"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Raghvendra Singh"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-slate-900 border border-[#E7E5E4] dark:border-slate-700 text-sm text-[#18181B] dark:text-[#F8FAFC] placeholder-[#71717A]/60 focus:outline-none focus:border-[#4F46E5] dark:focus:border-[#818CF8]"
+                id="auth-email"
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@university.edu"
+                className="field"
               />
             </div>
-          )}
 
-          <div>
-            <label className="block text-xs font-medium text-[#71717A] dark:text-slate-400 mb-1">
-              Email Address
-            </label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@university.edu"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-slate-900 border border-[#E7E5E4] dark:border-slate-700 text-sm text-[#18181B] dark:text-[#F8FAFC] placeholder-[#71717A]/60 focus:outline-none focus:border-[#4F46E5] dark:focus:border-[#818CF8]"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-[#71717A] dark:text-slate-400 mb-1">
-              Password
-            </label>
-            <input
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="At least 6 characters"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-slate-900 border border-[#E7E5E4] dark:border-slate-700 text-sm text-[#18181B] dark:text-[#F8FAFC] placeholder-[#71717A]/60 focus:outline-none focus:border-[#4F46E5] dark:focus:border-[#818CF8]"
-            />
-          </div>
-
-          {error && (
-            <div className="rounded-xl bg-[#E11D48]/10 border border-[#E11D48]/30 px-3 py-2 text-xs text-[#E11D48] dark:text-rose-400">
-              {error}
+            <div>
+              <div className="flex items-center justify-between">
+                <label htmlFor="auth-password" className="field-label">
+                  Password
+                </label>
+                <span className="mb-2 font-mono text-[8px] uppercase tracking-[0.08em] text-muted">
+                  Min. 6 characters
+                </span>
+              </div>
+              <input
+                id="auth-password"
+                type="password"
+                required
+                minLength={6}
+                autoComplete={mode === "signin" ? "current-password" : "new-password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="field"
+              />
             </div>
-          )}
 
-          {notice && (
-            <div className="rounded-xl bg-[#059669]/10 border border-[#059669]/30 px-3 py-2 text-xs text-[#059669] dark:text-[#34D399]">
-              {notice}
-            </div>
-          )}
+            {error && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-plate border border-ember/40 bg-ember/[0.08] px-3 py-2 text-[12px] leading-relaxed text-ember"
+              >
+                <SignalDot tone="ember" className="mt-1" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            {notice && (
+              <div
+                role="status"
+                className="flex items-start gap-2 rounded-plate border border-teal/40 bg-teal/[0.08] px-3 py-2 text-[12px] leading-relaxed text-teal"
+              >
+                <SignalDot tone="teal" className="mt-1" />
+                <span>{notice}</span>
+              </div>
+            )}
+
+            <button type="submit" disabled={submitting} className="btn btn-primary w-full !py-3">
+              {submitting
+                ? "Connecting…"
+                : mode === "signin"
+                ? "Sign in with email"
+                : "Create cloud account"}
+            </button>
+          </form>
+
+          <div className="relative flex items-center justify-center">
+            <div className="w-full border-t border-line" />
+            <span className="absolute bg-paper px-2.5 font-sans text-[10px] text-muted">or</span>
+          </div>
 
           <button
-            type="submit"
+            type="button"
             disabled={submitting}
-            className="w-full py-2.5 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] dark:bg-[#818CF8] dark:hover:bg-[#6366F1] text-white dark:text-slate-950 font-semibold text-sm transition-colors disabled:opacity-50"
+            onClick={handleGoogle}
+            className="btn btn-outline w-full !py-2.5"
           >
-            {submitting
-              ? "Connecting..."
-              : mode === "signin"
-              ? "Sign In with Email"
-              : "Create Cloud Account"}
+            Continue with Google
           </button>
-        </form>
 
-        <div className="relative flex items-center justify-center">
-          <div className="w-full border-t border-[#E7E5E4] dark:border-slate-700" />
-          <span className="px-2.5 bg-white dark:bg-[#1E293B] text-[11px] font-mono uppercase text-[#71717A] dark:text-slate-400">
-            or
-          </span>
+          <p className="text-center font-sans text-[10px] leading-relaxed text-muted">
+            Guest mode remains available — plans stay in this browser.
+          </p>
         </div>
-
-        <button
-          type="button"
-          disabled={submitting}
-          onClick={handleGoogle}
-          className="w-full py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-slate-900 border border-[#E7E5E4] dark:border-slate-700 text-sm font-semibold text-[#18181B] dark:text-[#F8FAFC] hover:border-[#4F46E5]/50 dark:hover:border-[#818CF8]/50 transition-colors disabled:opacity-50"
-        >
-          Continue with Google OAuth
-        </button>
-
-        <p className="text-[11px] text-center text-[#71717A] dark:text-slate-400">
-          You can always keep using StudyPulse offline in Guest Mode with localStorage.
-        </p>
       </div>
     </div>
   );

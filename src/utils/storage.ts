@@ -16,14 +16,14 @@ export interface LocalPlansState {
 }
 
 export const SUBJECT_COLORS = [
-  "#4F46E5",
-  "#059669",
-  "#0284C7",
-  "#E11D48",
-  "#D97706",
-  "#7C3AED",
-  "#0D9488",
-  "#DB2777",
+  "#2b4fcb",
+  "#057a6b",
+  "#b21850",
+  "#966600",
+  "#5a43c2",
+  "#c92f16",
+  "#586b00",
+  "#1c6e8c",
 ];
 
 export const loadThemePreference = (): "light" | "dark" => {
@@ -115,7 +115,7 @@ export const createSampleExamPlan = (): StudyPlan => {
       id: "os-cse",
       name: "Operating Systems",
       difficulty: "hard",
-      color: "#4F46E5",
+      color: "#2b4fcb",
       syllabusNote: "Core kernel, scheduling & memory internals",
       topics: [
         "Process States & CPU Scheduling",
@@ -130,7 +130,7 @@ export const createSampleExamPlan = (): StudyPlan => {
       id: "dbms-cse",
       name: "DBMS",
       difficulty: "medium",
-      color: "#059669",
+      color: "#057a6b",
       syllabusNote: "Relational design, SQL & transaction safety",
       topics: [
         "ER Modeling & Relational Algebra",
@@ -145,7 +145,7 @@ export const createSampleExamPlan = (): StudyPlan => {
       id: "cn-cse",
       name: "Computer Networks",
       difficulty: "medium",
-      color: "#0284C7",
+      color: "#966600",
       syllabusNote: "Protocol stack from MAC to Transport & App",
       topics: [
         "OSI & TCP/IP Reference Layers",
@@ -160,7 +160,7 @@ export const createSampleExamPlan = (): StudyPlan => {
       id: "algo-cse",
       name: "Algorithms",
       difficulty: "hard",
-      color: "#E11D48",
+      color: "#b21850",
       syllabusNote: "Complexity proofs, DP & graph optimization",
       topics: [
         "Asymptotic Bounds & Master Theorem",
